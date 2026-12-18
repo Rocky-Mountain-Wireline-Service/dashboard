@@ -13,25 +13,26 @@
     "lighthouse:check": "node scripts/check-lighthouse.mjs"
   },
   "dependencies": {
-    "@auth0/auth0-vue": "^2.3.3",
-    "@sanity/client": "^7.3.0",
-    "@unhead/vue": "^2.1.17",
-    "@vueuse/core": "^12.7.0",
-    "chart.js": "^4.5.1",
+    "@auth0/auth0-vue": "^2.16.0",
+    "@netlify/blobs": "^11.1.14",
+    "@sanity/client": "^7.28.0",
+    "@unhead/vue": "^2.1.19",
+    "@vueuse/core": "^12.8.2",
+    "chart.js": "^4.6.3",
     "lucide-vue-next": "^0.474.0",
-    "pinia": "^2.3.0",
-    "resend": "^6.10.0",
-    "stripe": "^20.2.0",
-    "vue": "^3.5.44",
-    "vue-router": "^4.5.0"
+    "pinia": "^2.3.1",
+    "resend": "^6.49.0",
+    "stripe": "^20.4.1",
+    "vue": "^3.5.48",
+    "vue-router": "^4.6.5"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.0.0",
-    "@types/node": "^22.0.0",
-    "@vitejs/plugin-vue": "^5.2.3",
-    "tailwindcss": "^4.0.0",
-    "typescript": "~5.7.0",
-    "vite": "^6.2.0",
-    "vue-tsc": "^2.2.0"
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@vitejs/plugin-vue": "^5.2.4",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.7.3",
+    "vite": "^6.4.6",
+    "vue-tsc": "^2.2.12"
   }
 }

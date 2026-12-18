@@ -45,6 +45,15 @@ const PREV_PERIOD_WORDS: Record<Period, string> = {
   all: '',
 };
 
+/** "Updated 2:05 PM" (or with the date, if not today), from when Google was last asked. */
+const updatedLabel = computed(() => {
+  const at = report.value?.builtAt ? new Date(report.value.builtAt) : null;
+  if (!at || Number.isNaN(at.getTime())) return '';
+  const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const sameDay = at.toDateString() === new Date().toDateString();
+  return `Updated ${sameDay ? time : `${at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${time}`}. Figures refresh every few hours.`;
+});
+
 async function fetchAnalytics() {
   // Search terms load alongside and fill in when they arrive; they never hold
   // up, or take down, the main report.
@@ -304,7 +313,8 @@ onBeforeUnmount(() => chartInstance?.destroy());
       </div>
 
       <template v-if="state === 'loading'">
-        <p class="ana__sr-only" role="status">Loading analytics…</p>
+        <p v-if="message" class="ana__pending" role="status">{{ message }}</p>
+        <p v-else class="ana__sr-only" role="status">Loading analytics…</p>
         <div class="ana__skeleton ana__skeleton--story"></div>
         <div class="ana__skeleton ana__skeleton--chart"></div>
         <div class="ana__skeleton-grid">
@@ -329,6 +339,7 @@ onBeforeUnmount(() => chartInstance?.destroy());
             A real visit lasted at least ten seconds, opened a second page, or got in touch.
             {{ filteredOut.toLocaleString() }} other {{ filteredOut === 1 ? 'hit was' : 'hits were' }} left out — almost all automated traffic.
           </p>
+          <p v-if="updatedLabel" class="ana__story-sub ana__story-note">{{ updatedLabel }}</p>
         </div>
 
         <div class="ana__chart-section">
@@ -538,6 +549,8 @@ onBeforeUnmount(() => chartInstance?.destroy());
   color: var(--color-text-secondary, var(--color-text)); cursor: pointer; transition: all 0.15s ease;
 }
 .ana__period--active { background-color: var(--color-primary); color: var(--color-on-primary); }
+
+.ana__pending { font-size: 0.875rem; color: var(--color-text-secondary, var(--color-text)); margin-bottom: 0.75rem; }
 
 /* ─── Loading skeletons ───────────────────────────────────────────────────── */
 .ana__skeleton { background-color: var(--color-surface); border-radius: var(--border-radius); animation: pulse 1.5s ease-in-out infinite; }

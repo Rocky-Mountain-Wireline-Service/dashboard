@@ -41,6 +41,8 @@ export interface AnalyticsReport {
   services: { path: string; name: string; visits: number }[];
   audience: { new: number; returning: number };
   devices: { mobile: number; desktop: number; tablet: number };
+  /** When these figures were fetched from Google (they are kept and refreshed every few hours). */
+  builtAt?: string;
 }
 
 /**
@@ -56,33 +58,57 @@ export function useAnalytics() {
   const report = ref<AnalyticsReport | null>(null);
   const message = ref('');
 
+  // Each load gets a number, so a slow answer for a period the person has
+  // already left is dropped instead of replacing the one they now want.
+  let latest = 0;
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  /** While the first copy is built, ask again this often, this many times (three minutes). */
+  const RETRY_MS = 15_000;
+  const RETRIES = 12;
+
   async function load(period: Period) {
+    const mine = ++latest;
     state.value = 'loading';
     message.value = '';
     try {
-      const res = await api(`analytics-proxy?period=${period}`);
-      const data = await res.json().catch(() => null);
+      for (let attempt = 0; ; attempt++) {
+        const res = await api(`analytics-proxy?period=${period}`);
+        const data = await res.json().catch(() => null);
+        if (mine !== latest) return;
 
-      // Anything that is not JSON means the request never reached the function
-      // at all. Treating that as a report left the page on its loading skeleton
-      // forever, with nothing to say what was wrong.
-      if (!data || typeof data !== 'object') {
-        throw new Error('The analytics service is not responding.');
-      }
+        // Anything that is not JSON means the request never reached the function
+        // at all. Treating that as a report left the page on its loading skeleton
+        // forever, with nothing to say what was wrong.
+        if (!data || typeof data !== 'object') {
+          throw new Error('The analytics service is not responding.');
+        }
 
-      if (data.configured === false) {
-        message.value = data.error ?? '';
-        state.value = 'setup';
+        // No kept copy yet (just after a deploy): one is being built. Stay on
+        // the loading view, say so, and ask again shortly.
+        if (data.pending && attempt < RETRIES) {
+          message.value = data.error ?? '';
+          await wait(RETRY_MS);
+          if (mine !== latest) return;
+          continue;
+        }
+
+        if (data.configured === false) {
+          message.value = data.error ?? '';
+          state.value = 'setup';
+          return;
+        }
+        if (!res.ok || data.error) throw new Error(data.error || `Request failed (${res.status})`);
+        if (!data.current || !Array.isArray(data.series)) {
+          throw new Error('Analytics returned something unexpected.');
+        }
+
+        message.value = '';
+        report.value = data as AnalyticsReport;
+        state.value = 'ready';
         return;
       }
-      if (!res.ok || data.error) throw new Error(data.error || `Request failed (${res.status})`);
-      if (!data.current || !Array.isArray(data.series)) {
-        throw new Error('Analytics returned something unexpected.');
-      }
-
-      report.value = data as AnalyticsReport;
-      state.value = 'ready';
     } catch (err) {
+      if (mine !== latest) return;
       message.value = err instanceof Error ? err.message : 'Analytics could not be loaded.';
       state.value = 'error';
     }
